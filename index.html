@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>문제 우선순위 분석 — Water Experience Bar</title>
+  <style>
+    :root {
+      --bg: #f9f8f6;
+      --surface: #ffffff;
+      --border: #e5e3de;
+      --text: #1a1a1a;
+      --muted: #6b6b6b;
+      --accent: #2d6a4f;
+      --tag-marketing: #dbeafe;
+      --tag-marketing-text: #1d4ed8;
+      --tag-ops: #fef3c7;
+      --tag-ops-text: #92400e;
+      --tag-revenue: #fee2e2;
+      --tag-revenue-text: #b91c1c;
+      --tag-strategy: #ede9fe;
+      --tag-strategy-text: #6d28d9;
+      --tag-customer: #d1fae5;
+      --tag-customer-text: #065f46;
+      --tag-competition: #fce7f3;
+      --tag-competition-text: #9d174d;
+      --badge-hot: #ef4444;
+      --badge-dist: #f97316;
+      --cite-public: #3b82f6;
+      --cite-press: #10b981;
+      --cite-journal: #8b5cf6;
+      --cite-community: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 40px 20px 80px;
+    }
+    .container { max-width: 960px; margin: 0 auto; }
+
+    /* Header */
+    .header {
+      margin-bottom: 40px;
+      padding-bottom: 24px;
+      border-bottom: 2px solid var(--border);
+    }
+    .header-label {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+    h1 {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.3;
+      margin-bottom: 16px;
+    }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .meta-item strong { color: var(--text); }
+
+    /* Score Legend */
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 32px;
+      padding: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 12px;
+    }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .legend-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+    }
+
+    /* Table */
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 40px;
+      overflow-x: auto;
+    }
+    table { width: 100%; border-collapse: collapse; min-width: 700px; }
+    thead tr {
+      background: #f1f0ed;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    th { padding: 12px 16px; text-align: left; white-space: nowrap; }
+    td { padding: 14px 16px; border-top: 1px solid var(--border); vertical-align: top; }
+    tr:hover td { background: #fafaf9; }
+
+    .num { font-size: 13px; color: var(--muted); font-weight: 600; }
+    .problem-name { font-weight: 600; font-size: 14px; line-height: 1.4; }
+    .problem-desc { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+
+    .score {
+      font-size: 15px;
+      font-weight: 700;
+      text-align: center;
+    }
+    .score-high { color: #dc2626; }
+    .score-mid  { color: #d97706; }
+    .score-low  { color: #65a30d; }
+
+    .trend { font-size: 16px; text-align: center; }
+    .trend-up2 { color: #dc2626; }
+    .trend-up  { color: #f97316; }
+    .trend-flat{ color: #9ca3af; }
+
+    .badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      margin-left: 5px;
+      vertical-align: middle;
+    }
+    .badge-hot  { background: #fee2e2; color: #b91c1c; }
+    .badge-dist { background: #ffedd5; color: #c2410c; }
+
+    .type-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .type-marketing  { background: var(--tag-marketing); color: var(--tag-marketing-text); }
+    .type-ops        { background: var(--tag-ops); color: var(--tag-ops-text); }
+    .type-revenue    { background: var(--tag-revenue); color: var(--tag-revenue-text); }
+    .type-strategy   { background: var(--tag-strategy); color: var(--tag-strategy-text); }
+    .type-customer   { background: var(--tag-customer); color: var(--tag-customer-text); }
+    .type-competition{ background: var(--tag-competition); color: var(--tag-competition-text); }
+
+    .cite-sup {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      text-align: center;
+      line-height: 18px;
+      margin-left: 3px;
+      cursor: default;
+    }
+    .cite-public    { background: #dbeafe; color: var(--cite-public); }
+    .cite-press     { background: #d1fae5; color: var(--cite-press); }
+    .cite-journal   { background: #ede9fe; color: var(--cite-journal); }
+    .cite-community { background: #fef3c7; color: var(--cite-community); }
+
+    /* Detail Cards */
+    .detail-section h2 {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 20px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(440px, 1fr));
+      gap: 16px;
+      margin-bottom: 40px;
+    }
+    .detail-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px 20px;
+    }
+    .detail-card-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .detail-num {
+      flex-shrink: 0;
+      width: 28px; height: 28px;
+      background: var(--accent);
+      color: white;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;align-items: center; justify-content: center;
+    }
+    .detail-title { font-size: 15px; font-weight: 700; }
+    .detail-body { font-size: 13px; color: #444; line-height: 1.7; }
+    .detail-scores {
+      display: flex; gap: 12px; margin-top: 12px;
+      font-size: 12px; color: var(--muted);
+    }
+    .detail-score-item strong { color: var(--text); }
+
+    /* Footnotes */
+    .footnotes {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px 24px;
+      margin-bottom: 40px;
+    }
+    .footnotes h2 { font-size: 15px; font-weight: 700; margin-bottom: 16px; }
+    .footnote-item {
+      display: flex;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      align-items: flex-start;
+    }
+    .footnote-item:last-child { border-bottom: none; }
+    .fn-badge {
+      flex-shrink: 0;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      margin-top: 2px;
+    }
+    .fn-public    { background: #dbeafe; color: var(--cite-public); }
+    .fn-press     { background: #d1fae5; color: var(--cite-press); }
+    .fn-journal   { background: #ede9fe; color: var(--cite-journal); }
+    .fn-community { background: #fef3c7; color: var(--cite-community); }
+    .footnote-text { line-height: 1.6; }
+    .footnote-text a { color: var(--accent); text-decoration: none; }
+    .footnote-text a:hover { text-decoration: underline; }
+
+    /* Summary box */
+    .summary-box {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 10px;
+      padding: 20px 24px;
+      font-size: 14px;
+      line-height: 1.8;
+    }
+    .summary-box strong { color: var(--accent); }
+
+    footer {
+      margin-top: 60px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-label">Problem Priority Engine · 카페 전략 분석</div>
+    <h1>문제 우선순위 분석<br>Water Experience Bar</h1>
+    <div class="meta-row">
+      <div class="meta-item"><strong>조사 기간</strong> 2024년 1월 ~ 2026년 4월</div>
+      <div class="meta-item"><strong>출처</strong> 공공통계 2 · 언론 4 · 전문지 2 · 커뮤니티 1</div>
+      <div class="meta-item"><strong>점수 기준</strong> 창업 컨설턴트 판단 + 데이터 근거 혼합</div>
+      <div class="meta-item"><strong>작성일</strong> 2026년 4월 16일</div>
+    </div>
+  </div>
+
+  <!-- Legend -->
+  <div class="legend-bar">
+    <strong style="font-size:12px;margin-right:4px;">출처 유형:</strong>
+    <span class="legend-item"><span class="legend-dot" style="background:#3b82f6"></span>공공통계</span>
+    <span class="legend-item"><span class="legend-dot" style="background:#10b981"></span>언론</span>
+    <span class="legend-item"><span class="legend-dot" style="background:#8b5cf6"></span>전문지</span>
+    <span class="legend-item"><span class="legend-dot" style="background:#f59e0b"></span>커뮤니티</span>
+    <span style="margin-left:16px;"></span>
+    <strong style="font-size:12px;margin-right:4px;">성장인:</strong>
+    <span class="legend-item trend-up2">↑↑ 급성장</span>
+    <span class="legend-item trend-up">↑ 성장중</span>
+    <span class="legend-item trend-flat">→ 현상유지</span>
+    <span style="margin-left:16px;"></span>
+    <strong style="font-size:12px;margin-right:4px;">뱃지:</strong>
+    <span class="badge badge-hot">급성장</span>
+    <span class="badge badge-dist">분포</span>
+  </div>
+
+  <!-- Table -->
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>문제</th>
+          <th>긴급도</th>
+          <th>지불 영향</th>
+          <th>성장인</th>
+          <th>분포 강도</th>
+          <th>유형</th>
+          <th>출처</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="num">1</td>
+          <td>
+            <div class="problem-name">개념 인식 창출 비용 <span class="badge badge-hot">급성장</span></div>
+            <div class="problem-desc">"물이 맛에 영향을 준다"는 전제를 납득시켜야 하는 이중 마케팅 구조</div>
+          </td>
+          <td class="score score-high">9</td>
+          <td class="score score-high">8</td>
+          <td class="trend trend-up2">↑↑</td>
+          <td class="trend trend-up2">↑↑</td>
+          <td><span class="type-tag type-marketing">마케팅</span></td>
+          <td>
+            <span class="cite-sup cite-public" title="공공통계">¹</span>
+            <span class="cite-sup cite-press" title="언론">²</span>
+          </td>
+        </tr>
+        <tr>
+          <td class="num">2</td>
+          <td>
+            <div class="problem-name">직원 역량 의존 취약성</div>
+            <div class="problem-desc">물·미네랄 설명 역량을 가진 직원 이직 시 서비스 품질 즉시 붕괴</div>
+          </td>
+          <td class="score score-high">9</td>
+          <td class="score score-mid">7</td>
+          <td class="trend trend-up">↑</td>
+          <td class="trend trend-up">↑</td>
+          <td><span class="type-tag type-ops">운영</span></td>
+          <td>
+            <span class="cite-sup cite-journal" title="전문지">³</span>
+            <span class="cite-sup cite-community" title="커뮤니티">⁴</span>
+          </td>
+        </tr>
+        <tr>
+          <td class="num">3</td>
+          <td>
+            <div class="problem-name">원가·인건비 복합 부담 <span class="badge badge-dist">분포</span></div>
+            <div class="problem-desc">생수 원재료 + 코스 전담 인건비 + 30평 임대료 → 월 실수익률 10% 미만 가능성</div>
+          </td>
+          <td class="score score-high">8</td>
+          <td class="score score-high">9</td>
+          <td class="trend trend-up2">↑↑</td>
+          <td class="trend trend-up2">↑↑</td>
+          <td><span class="type-tag type-revenue">수익성</span></td>
+          <td>
+            <span class="cite-sup cite-public" title="공공통계">¹</span>
+            <span class="cite-sup cite-press" title="언론">⁵</span>
+          </td>
+        </tr>
+        <tr>
+          <td class="num">4</td>
+          <td>
+            <div class="problem-name">초기 투자 회수 불확실</div>
+            <div class="problem-desc">3억 투자 기준, 실수익 200-300만원 시 회수까지 8-12년 가능성. 폐업률 66.2%</div>
+          </td>
+          <td class="score score-high">8</td>
+          <td class="score score-high">8</td>
+          <td class="trend trend-up">↑</td>
+          <td class="trend trend-up2">↑↑</td>
+          <td><span class="type-tag type-strategy">전략</span></td>
+          <td>
+            <span class="cite-sup cite-public" title="공공통계">¹</span>
+            <span class="cite-sup cite-press" title="언론">⁵</span>
+          </td>
+        </tr>
+        <tr>
+          <td class="num">5</td>
+          <td>
+            <div class="problem-name">노쇼 손실 구조</div>
+            <div class="problem-desc">예약제 10인 정원에서 노쇼 = 즉시 손실, 대체 고객 충원 불가</div>
+          </td>
+          <td class="score score-mid">7</td>
+          <td class="score score-high">8</td>
+          <td class="trend trend-up">↑</td>
+          <td class="trend trend-up">↑</td>
+          <td><span class="type-tag type-ops">운영</span></td>
+          <td>
+            <span class="cite-sup cite-press" title="언론">⁶</span>
+          </td>
+        </tr>
+        <tr>
+          <td class="num">6</td>
+          <td>
+            <div class="problem-name">디지털 발견성 부재 <span class="badge badge-hot">급성장</span></div>
+            <div class="problem-desc">"water bar 서울" 등 검색 수요 자체가 없음. SNS 바이럴 외 획득 채널 없음</div>
+          </td>
+          <td class="score score-mid">7</td>
+          <td class="score score-mid">6</td>
+          <td class="trend trend-up2">↑↑</td>
+          <td class="trend trend-up">↑</td>
+          <td><span class="type-tag type-marketing">마케팅</span></td>
+          <td>
+            <span class="cite-sup cite-press" title="언론">²</span>
+          </td>
+        </tr>
+        <tr>
+          <td class="num">7</td>
+          <td>
+            <div class="problem-name">객단가 저항</div>
+            <div class="problem-desc">일반 카페 4,000원 대비 20,000원. "왜 이 돈을 내야 하는가" 납득 구조 필요</div>
+          </td>
+          <td class="score score-mid">6</td>
+          <td class="score score-mid">7</td>
+          <td class="trend trend-flat">→</td>
+          <td class="trend trend-up">↑</td>
+          <td><span class="type-tag type-customer">고객관리</span></td>
+          <td>
+            <span class="cite-sup cite-journal" title="전문지">³</span>
+            <span class="cite-sup cite-press" title="언론">⁷</span>
+          </td>
+        </tr>
+        <tr>
+          <td class="num">8</td>
+          <td>
+            <div class="problem-name">체험형 시장 포화</div>
+            <div class="problem-desc">티 오마카세, 커피 코스 등 이미 서울 다수 운영. "또 하나의 체험 카페" 인식 위험</div>
+          </td>
+          <td class="score score-mid">6</td>
+          <td class="score score-low">5</td>
+          <td class="trend trend-up">↑</td>
+          <td class="trend trend-up2">↑↑</td>
+          <td><span class="type-tag type-strategy">전략</span></td>
+          <td>
+            <span class="cite-sup cite-press" title="언론">²</span>
+            <span class="cite-sup cite-press" title="언론">⁸</span>
+          </td>
+        </tr>
+        <tr>
+          <td class="num">9</td>
+          <td>
+            <div class="problem-name">매출 스케일 상한</div>
+            <div class="problem-desc">하루 최대 40명 물리적 상한. 성장 방법이 지점 확장·리테일 외 없음</div>
+          </td>
+          <td class="score score-low">5</td>
+          <td class="score score-mid">7</td>
+          <td class="trend trend-flat">→</td>
+          <td class="trend trend-up">↑</td>
+          <td><span class="type-tag type-revenue">수익성</span></td>
+          <td>
+            <span class="cite-sup cite-press" title="언론">⁵</span>
+          </td>
+        </tr>
+        <tr>
+          <td class="num">10</td>
+          <td>
+            <div class="problem-name">컨셉 복제 취약성</div>
+            <div class="problem-desc">아이디어 자체 특허 불가. 성공 시 즉시 유사 업체 등장. 실행 퀄리티가 진입장벽</div>
+          </td>
+          <td class="score score-low">5</td>
+          <td class="score score-mid">6</td>
+          <td class="trend trend-up">↑</td>
+          <td class="trend trend-up">↑</td>
+          <td><span class="type-tag type-competition">경쟁</span></td>
+          <td>
+            <span class="cite-sup cite-press" title="언론">⁸</span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Detail Cards -->
+  <div class="detail-section">
+    <h2>문제 상세 설명</h2>
+    <div class="detail-grid">
+
+      <div class="detail-card">
+        <div class="detail-card-header">
+          <div class="detail-num">1</div>
+          <div>
+            <div class="detail-title">개념 인식 창출 비용 <span class="badge badge-hot">급성장</span></div>
+            <div style="margin-top:4px;"><span class="type-tag type-marketing">마케팅</span></div>
+          </div>
+        </div>
+        <div class="detail-body">
+          "물이 커피 맛에 영향을 준다"는 개념 자체가 한국 소비자에게 낯설어, 방문 전에 먼저 이 전제를 납득시켜야 하는 이중 마케팅 비용이 발생한다. 일반 카페와 달리 카테고리 수요가 없는 신규 시장으로 초기 고객 획득 비용이 2-3배 이상 높게 측정된다. 성공 이전에 자금 소진 위험이 가장 높은 구간.
+        </div>
+        <div class="detail-scores">
+          <div class="detail-score-item">긴급도 <strong>9</strong></div>
+          <div class="detail-score-item">지불 영향 <strong>8</strong></div>
+          <div class="detail-score-item">성장인 <strong class="trend-up2">↑↑</strong></div>
+          <div class="detail-score-item">분포 <strong class="trend-up2">↑↑</strong></div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-card-header">
+          <div class="detail-num">2</div>
+          <div>
+            <div class="detail-title">직원 역량 의존 취약성</div>
+            <div style="margin-top:4px;"><span class="type-tag type-ops">운영</span></div>
+          </div>
+        </div>
+        <div class="detail-body">
+          "바텐더 수준의 물·미네랄 설명"이 컨셉 핵심인데, 이 역량을 가진 직원이 이직하면 서비스 품질이 즉시 붕괴된다. 카페 업계 평균 이직률이 높은 상황에서, 사람에게 의존하는 구조는 운영 지속성의 가장 취약한 고리가 된다. 직원 교육 체계화·매뉴얼화가 창업 전 선결 과제.
+        </div>
+        <div class="detail-scores">
+          <div class="detail-score-item">긴급도 <strong>9</strong></div>
+          <div class="detail-score-item">지불 영향 <strong>7</strong></div>
+          <div class="detail-score-item">성장인 <strong class="trend-up">↑</strong></div>
+          <div class="detail-score-item">분포 <strong class="trend-up">↑</strong></div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-card-header">
+          <div class="detail-num">3</div>
+          <div>
+            <div class="detail-title">원가·인건비 복합 부담 <span class="badge badge-dist">분포</span></div>
+            <div style="margin-top:4px;"><span class="type-tag type-revenue">수익성</span></div>
+          </div>
+        </div>
+        <div class="detail-body">
+          일반 카페도 원두·인건비·임대료 합산 월 1,100만원 이상 지출(머니투데이, 2025). Water Experience Bar는 여기에 프리미엄 생수 원재료비, 코스 전담 인건비, 30평 임대료가 추가된다. 월 1,800만 매출 기준 실수익률이 10% 미만일 가능성이 구조적으로 높다.
+        </div>
+        <div class="detail-scores">
+          <div class="detail-score-item">긴급도 <strong>8</strong></div>
+          <div class="detail-score-item">지불 영향 <strong>9</strong></div>
+          <div class="detail-score-item">성장인 <strong class="trend-up2">↑↑</strong></div>
+          <div class="detail-score-item">분포 <strong class="trend-up2">↑↑</strong></div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-card-header">
+          <div class="detail-num">4</div>
+          <div>
+            <div class="detail-title">초기 투자 회수 불확실</div>
+            <div style="margin-top:4px;"><span class="type-tag type-strategy">전략</span></div>
+          </div>
+        </div>
+        <div class="detail-body">
+          3억 투자 기준, 월 실수익 200-300만원이면 회수까지 8-12년 소요 가능성이 있다. 카페 창업 5년 차 폐업률 66.2%(통계청, 2023) 구조에서, 손익분기점 도달 전 자금 소진이 최대 리스크다. 컨셉 검증을 위한 소규모 파일럿 운영(팝업/파트타임) 없이 풀 창업하면 위험.
+        </div>
+        <div class="detail-scores">
+          <div class="detail-score-item">긴급도 <strong>8</strong></div>
+          <div class="detail-score-item">지불 영향 <strong>8</strong></div>
+          <div class="detail-score-item">성장인 <strong class="trend-up">↑</strong></div>
+          <div class="detail-score-item">분포 <strong class="trend-up2">↑↑</strong></div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-card-header">
+          <div class="detail-num">5</div>
+          <div>
+            <div class="detail-title">노쇼 손실 구조</div>
+            <div style="margin-top:4px;"><span class="type-tag type-ops">운영</span></div>
+          </div>
+        </div>
+        <div class="detail-body">
+          완전 예약제 10인 정원에서 노쇼 2명 = 회당 4만원 즉시 손실 + 빈 좌석 2개가 매출로 전환 불가. 일반 카페는 회전율로 보완하지만, 코스형 구조는 대체 고객 즉시 충원이 불가능하다. 예약금 선결제 정책과 취소 패널티 설계가 반드시 선행되어야 한다.
+        </div>
+        <div class="detail-scores">
+          <div class="detail-score-item">긴급도 <strong>7</strong></div>
+          <div class="detail-score-item">지불 영향 <strong>8</strong></div>
+          <div class="detail-score-item">성장인 <strong class="trend-up">↑</strong></div>
+          <div class="detail-score-item">분포 <strong class="trend-up">↑</strong></div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-card-header">
+          <div class="detail-num">6</div>
+          <div>
+            <div class="detail-title">디지털 발견성 부재 <span class="badge badge-hot">급성장</span></div>
+            <div style="margin-top:4px;"><span class="type-tag type-marketing">마케팅</span></div>
+          </div>
+        </div>
+        <div class="detail-body">
+          "물 카페", "water bar 서울" 같은 검색어의 수요 자체가 없다. 네이버·인스타그램 검색 기반 방문 의사결정 구조에서, 검색 유입이 없으면 SNS 바이럴 콘텐츠 외에 획득 채널이 없다. 시각적으로 강렬한 "물 비주얼" 콘텐츠 전략 없이는 존재 자체가 묻힌다.
+        </div>
+        <div class="detail-scores">
+          <div class="detail-score-item">긴급도 <strong>7</strong></div>
+          <div class="detail-score-item">지불 영향 <strong>6</strong></div>
+          <div class="detail-score-item">성장인 <strong class="trend-up2">↑↑</strong></div>
+          <div class="detail-score-item">분포 <strong class="trend-up">↑</strong></div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-card-header">
+          <div class="detail-num">7</div>
+          <div>
+            <div class="detail-title">객단가 저항</div>
+            <div style="margin-top:4px;"><span class="type-tag type-customer">고객관리</span></div>
+          </div>
+        </div>
+        <div class="detail-body">
+          일반 카페 객단가 4,000원, 프리미엄 카페 10,000원 대비 20,000원은 소비자 기준 2-5배 허들이다. "왜 이 돈을 내야 하는가"에 대한 즉각적인 납득 없이는 재방문율이 낮고, SNS 공유 동기도 약해진다. 첫 방문 전환율과 재방문율이 수익 모델의 핵심 변수.
+        </div>
+        <div class="detail-scores">
+          <div class="detail-score-item">긴급도 <strong>6</strong></div>
+          <div class="detail-score-item">지불 영향 <strong>7</strong></div>
+          <div class="detail-score-item">성장인 <strong class="trend-flat">→</strong></div>
+          <div class="detail-score-item">분포 <strong class="trend-up">↑</strong></div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-card-header">
+          <div class="detail-num">8</div>
+          <div>
+            <div class="detail-title">체험형 시장 포화</div>
+            <div style="margin-top:4px;"><span class="type-tag type-strategy">전략</span></div>
+          </div>
+        </div>
+        <div class="detail-body">
+          서울 기준 티 오마카세, 커피 코스, 예약제 LP 카페 등 경험형 카페가 이미 다수 운영 중이다. "또 하나의 체험 카페"로 포지셔닝되면 차별화 효과가 희석된다. "물"이라는 차별화 축을 소비자가 직관적으로 인지할 수 있는 네이밍·공간 설계가 핵심.
+        </div>
+        <div class="detail-scores">
+          <div class="detail-score-item">긴급도 <strong>6</strong></div>
+          <div class="detail-score-item">지불 영향 <strong>5</strong></div>
+          <div class="detail-score-item">성장인 <strong class="trend-up">↑</strong></div>
+          <div class="detail-score-item">분포 <strong class="trend-up2">↑↑</strong></div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-card-header">
+          <div class="detail-num">9</div>
+          <div>
+            <div class="detail-title">매출 스케일 상한</div>
+            <div style="margin-top:4px;"><span class="type-tag type-revenue">수익성</span></div>
+          </div>
+        </div>
+        <div class="detail-body">
+          하루 최대 4회차 × 10명 = 40명이 물리적 매출 상한이다. 확장 방법이 ① 추가 지점 ② 객단가 인상 ③ 리테일·클래스 수익화 외에 없는 구조다. 초기에 리테일(생수·티) 라인업을 함께 설계하지 않으면 성장 정체 구간에서 돌파구가 없다.
+        </div>
+        <div class="detail-scores">
+          <div class="detail-score-item">긴급도 <strong>5</strong></div>
+          <div class="detail-score-item">지불 영향 <strong>7</strong></div>
+          <div class="detail-score-item">성장인 <strong class="trend-flat">→</strong></div>
+          <div class="detail-score-item">분포 <strong class="trend-up">↑</strong></div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-card-header">
+          <div class="detail-num">10</div>
+          <div>
+            <div class="detail-title">컨셉 복제 취약성</div>
+            <div style="margin-top:4px;"><span class="type-tag type-competition">경쟁</span></div>
+          </div>
+        </div>
+        <div class="detail-body">
+          "물로 맛의 차이를 보여주는 카페"는 아이디어 자체가 특허로 보호되지 않아, 성공하면 즉시 유사 업체가 등장한다. 브랜드 자산(스토리·스태프·공간 미학)이 진입장벽이 되어야 하며, 컨셉보다 실행 퀄리티로 차별화해야 한다.
+        </div>
+        <div class="detail-scores">
+          <div class="detail-score-item">긴급도 <strong>5</strong></div>
+          <div class="detail-score-item">지불 영향 <strong>6</strong></div>
+          <div class="detail-score-item">성장인 <strong class="trend-up">↑</strong></div>
+          <div class="detail-score-item">분포 <strong class="trend-up">↑</strong></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Footnotes -->
+  <div class="footnotes">
+    <h2>각주 (출처)</h2>
+    <div class="footnote-item">
+      <span class="fn-badge fn-public">공공통계</span>
+      <span class="footnote-text"><strong>¹</strong> 통계청 (2023.12) — 카페 창업 5년차 폐업률 66.2%; 업체당 영업이익 평균 1,050만원/년</span>
+    </div>
+    <div class="footnote-item">
+      <span class="fn-badge fn-press">언론</span>
+      <span class="footnote-text"><strong>²</strong> <a href="https://bwissue.com/cafetour/2589622" target="_blank">블랙워터이슈, 2026년 한국 카페 시장 전략 점검</a> (2026.01) — "어중간한 포지션이 가장 위험, 선명한 차별화 요구"</span>
+    </div>
+    <div class="footnote-item">
+      <span class="fn-badge fn-journal">전문지</span>
+      <span class="footnote-text"><strong>³</strong> <a href="https://blog.opensurvey.co.kr/trendreport/cafe-2025/" target="_blank">오픈서베이 카페 트렌드 리포트 2025</a> (2025.03) — 프리미엄 카페 객단가 10,000원+, 체험형 카페 확산 확인</span>
+    </div>
+    <div class="footnote-item">
+      <span class="fn-badge fn-community">커뮤니티</span>
+      <span class="footnote-text"><strong>⁴</strong> <a href="https://bwissue.com/BLIND/1357304" target="_blank">블랙워터이슈 Blind 스레드</a> (2025) — 개인 카페 수익 실태, 직원 이직 문제 반복 언급</span>
+    </div>
+    <div class="footnote-item">
+      <span class="fn-badge fn-press">언론</span>
+      <span class="footnote-text"><strong>⁵</strong> <a href="https://www.mt.co.kr/future/2025/03/19/2025031910365853483" target="_blank">머니투데이, "월 평균 1000만원밖에 못 버는데"</a> (2025.03) — 카페 월 총지출 1,100만원 구조 (임대료+인건비+재료비)</span>
+    </div>
+    <div class="footnote-item">
+      <span class="fn-badge fn-press">언론</span>
+      <span class="footnote-text"><strong>⁶</strong> <a href="https://www.esgeconomy.com/news/articleView.html?idxno=14145" target="_blank">ESG Economy, 2026 카페 창업 트렌드</a> (2026.01) — 예약제 운영 노하우, 원두 비용 관리 핵심 과제</span>
+    </div>
+    <div class="footnote-item">
+      <span class="fn-badge fn-press">언론</span>
+      <span class="footnote-text"><strong>⁷</strong> <a href="https://www.polinews.co.kr/news/articleView.html?idxno=362130" target="_blank">폴리뉴스, 객단가 높이는 업종변경 창업</a> (2024) — 디저트·브런치 카페 객단가 최소 10,000원 이상</span>
+    </div>
+    <div class="footnote-item">
+      <span class="fn-badge fn-press">언론</span>
+      <span class="footnote-text"><strong>⁸</strong> <a href="https://noblesse.com/%EA%B2%BD%ED%97%98%ED%98%95-%EB%8B%A4%EC%9D%B4%EB%8B%9D%EC%9D%98-%EC%83%88%EB%A1%9C%EC%9A%B4-%EA%B8%B0%EC%A4%80-%EC%9D%B4%EC%83%89-%EC%98%A4%EB%A7%88%EC%B9%B4%EC%84%B8/" target="_blank">Noblesse, 경험형 다이닝 오마카세</a> (2025) — 티 오마카세 70-90분 코스 등 체험형 포맷 확산 중</span>
+    </div>
+  </div>
+
+  <!-- Summary -->
+  <div class="summary-box">
+    <strong>우선순위 요약</strong><br>
+    <strong>#1 개념 인식 창출 + #2 직원 역량 + #3 원가 구조</strong> — 이 세 가지가 창업 전 반드시 해결해야 할 1순위 문제입니다.<br>
+    <strong>#4 투자 회수</strong>는 파일럿 운영(팝업·파트타임)으로 리스크를 낮추는 접근을 권장합니다.<br>
+    <strong>핵심 전략 메시지:</strong> "카페를 하지 말고, '물 브랜드의 체험 플랫폼'을 만들어라" — 이 방향이 유효하려면 위 10개 문제 중 1-4번이 사전 설계 단계에서 해소되어야 합니다.
+  </div>
+
+  <footer>
+    문제 우선순위 분석 — Water Experience Bar · 2026년 4월 16일 · Problem Priority Engine
+  </footer>
+
+</div>
+</body>
+</html>
